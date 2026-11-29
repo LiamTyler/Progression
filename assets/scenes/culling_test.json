@@ -1,0 +1,8 @@
+[
+    { "Camera": { "position": [ 0, 0, 0 ], "rotation": [ 0, 0, 0 ] }},
+	{ "Skybox": "white_sky" },
+	{ "Script": "cameraController" },
+	{ "Script": "culling_test" },
+    { "SkyTint": [ 0, 0, 0 ] },
+    { "DirectionalLight": { "color": [ 1, 1, 1 ], "direction": [ 0, 1, -1 ] } }
+]

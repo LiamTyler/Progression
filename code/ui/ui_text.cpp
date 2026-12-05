@@ -33,18 +33,12 @@ struct LocalFrameData
     u32 numTextCharacters;
 
     std::vector<PackedTextDrawData> text2DDrawCalls;
-
-    Gfx::Buffer clayTextVB;
-    u32 clayNumTextCharacters;
 };
 
 #define MAX_TEXT_CHARS_PER_FRAME 65536
 
 static bool s_active = false;
 static LocalFrameData s_localFrameDatas[NUM_FRAME_OVERLAP];
-static Pipeline* s_debugTextPipeline;
-static GfxImage* s_debugTextFontAtlas;
-
 inline LocalFrameData& LocalData() { return s_localFrameDatas[Gfx::rg.currentFrameIdx]; }
 
 void Init()
@@ -63,9 +57,6 @@ void Init()
         s_localFrameDatas[i].textVB            = rg.device.NewBuffer( textCI, "ui_text_VB_" + std::to_string( i ) );
         s_localFrameDatas[i].numTextCharacters = 0;
         s_localFrameDatas[i].text2DDrawCalls.reserve( 128 );
-
-        s_localFrameDatas[i].clayTextVB            = rg.device.NewBuffer( textCI, "ui_clay_text_VB_" + std::to_string( i ) );
-        s_localFrameDatas[i].clayNumTextCharacters = 0;
     }
     s_active = true;
 }
@@ -79,7 +70,6 @@ void Shutdown()
     for ( int i = 0; i < NUM_FRAME_OVERLAP; ++i )
     {
         s_localFrameDatas[i].textVB.Free();
-        s_localFrameDatas[i].clayTextVB.Free();
     }
 }
 
@@ -250,103 +240,6 @@ void Render( Gfx::CommandBuffer& cmdBuf )
 
     localData.numTextCharacters = 0;
     localData.text2DDrawCalls.clear();
-}
-
-void Clay_Draw2D( Gfx::CommandBuffer& cmdBuf, const std::string_view& str, const TextDrawInfo& textDrawInfo )
-{
-    if ( str.empty() )
-        return;
-
-    bool useKerning = text_kerning.GetBool();
-
-    const Font* font       = textDrawInfo.font ? textDrawInfo.font : s_defaultFont;
-    const float spaceWidth = font->GetGlyph( ' ' ).advance;
-    vec2 displaySize       = vec2( 1 ); // vec2( rg.displayWidth, rg.displayHeight );
-    float scale            = textDrawInfo.fontSize / ( font->metrics.ascenderY - font->metrics.descenderY );
-
-    vec2 startPos = displaySize * textDrawInfo.pos;
-    vec2 pos      = startPos;
-    pos.y += scale;
-
-    LocalFrameData& localData = LocalData();
-    vec2* gpuData             = localData.clayTextVB.GetMappedPtr<vec2>();
-    u32 charsOffset           = localData.clayNumTextCharacters;
-    u32 sLen                  = (u32)str.length();
-    for ( u32 i = 0; i < sLen; ++i )
-    {
-        char c = str[i];
-        if ( c == '\r' )
-            continue;
-
-        if ( c == ' ' )
-        {
-            pos.x += scale * spaceWidth;
-            continue;
-        }
-        else if ( c == '\t' )
-        {
-            pos.x += scale * 4 * spaceWidth;
-            continue;
-        }
-        else if ( c == '\n' )
-        {
-            pos.x = startPos.x;
-            pos.y += scale * font->metrics.lineHeight;
-            continue;
-        }
-
-        const Font::Glyph& glyph = font->GetGlyph( c );
-
-        vec2 quadMin = scale * glyph.planeMin;
-        vec2 quadMax = scale * glyph.planeMax;
-
-        gpuData[4 * localData.clayNumTextCharacters + 0] = pos + quadMin;
-        gpuData[4 * localData.clayNumTextCharacters + 1] = quadMax - quadMin;
-        gpuData[4 * localData.clayNumTextCharacters + 2] = glyph.uvMin;
-        gpuData[4 * localData.clayNumTextCharacters + 3] = glyph.uvMax - glyph.uvMin;
-
-        localData.clayNumTextCharacters += 1;
-
-        pos.x += scale * glyph.advance;
-        if ( useKerning && i < ( sLen - 1 ) )
-        {
-            float kerning = font->GetKerning( c, str[i + 1] );
-            pos.x += scale * kerning;
-        }
-    }
-
-    u32 numChars = localData.clayNumTextCharacters - charsOffset;
-    if ( numChars == 0 )
-        return;
-
-    cmdBuf.BindPipeline( s_text2DPipeline );
-    cmdBuf.BindGlobalDescriptors();
-
-    GpuData::TextDrawData constants;
-    constants.projMatrix      = glm::ortho<float>( 0, (float)rg.displayWidth, 0, (float)rg.displayHeight );
-    constants.vertexBuffer    = localData.clayTextVB.GetDeviceAddress() + ( 4 * sizeof( vec2 ) * charsOffset );
-    constants.sdfFontAtlasTex = font->fontAtlasTexture.gpuTexture.GetBindlessIndex();
-
-    vec2 atlasSize   = vec2( font->fontAtlasTexture.width, font->fontAtlasTexture.height );
-    float unitRange  = textDrawInfo.fontSize / font->metrics.fontSize * font->metrics.maxSignedDistanceRange;
-    vec2 unitRange3D = vec2( font->metrics.maxSignedDistanceRange ) / atlasSize;
-    // constants.packedUnitRange = vec4( unitRange3D, unitRange, 0 );
-    constants.packedColor = UNormFloat4ToU32( textDrawInfo.color );
-    // constants.packedData.x    = font->fontAtlasTexture.gpuTexture.GetBindlessIndex();
-    // constants.packedData.y    = UNormFloat4ToU32( textDrawInfo.color );
-
-    constants.sdfFontAtlasTex = font->fontAtlasTexture.gpuTexture.GetBindlessIndex();
-    constants.unitRange       = unitRange;
-    constants.unitRange3D     = unitRange3D;
-
-    cmdBuf.PushConstants( constants );
-    cmdBuf.Draw( 0, 6 * numChars );
-}
-
-void Clay_FinalizeTextDraws()
-{
-    LocalFrameData& localData       = LocalData();
-    localData.clayNumTextCharacters = 0;
 }
 
 } // namespace PG::UI::Text

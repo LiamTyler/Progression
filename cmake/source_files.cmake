@@ -54,8 +54,6 @@ set(
 set(
     UI_SRC
     
-    ${CODE_DIR}/ui/ui_clay_lua.cpp
-    ${CODE_DIR}/ui/ui_clay_lua.hpp
     ${CODE_DIR}/ui/ui_system.cpp
     ${CODE_DIR}/ui/ui_system.hpp
     ${CODE_DIR}/ui/ui_text.cpp

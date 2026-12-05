@@ -1,17 +1,5 @@
 [
     { "Pipeline": {
-        "name": "clay_ui_opaque",
-        "vertexShader": "ui/rect.vert",
-        "fragmentShader": "ui/rect.frag",
-        "colorAttachment": { "format": "R8_G8_B8_A8_UNORM" }
-    } },
-    { "Pipeline": {
-        "name": "clay_ui_blend",
-        "vertexShader": "ui/rect.vert",
-        "fragmentShader": "ui/rect.frag",
-        "colorAttachment": { "format": "R8_G8_B8_A8_UNORM", "blendMode": "ALPHA_BLEND" }
-    } },
-    { "Pipeline": {
         "name": "rmlui_color",
         "vertexShader": "ui/rmlui.vert",
         "fragmentShader": "ui/rmlui.frag",

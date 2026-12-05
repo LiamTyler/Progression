@@ -68,6 +68,25 @@ constexpr VkBlendOp PGToVulkanBlendEquation( BlendEquation eq )
     return convert[static_cast<i32>( eq )];
 }
 
+constexpr VkStencilOp PGToVulkanStencilOp( StencilOp op )
+{
+    return static_cast<VkStencilOp>( op );
+}
+
+constexpr VkStencilOpState PGToVulkanStencilInfo( const PipelineStencilInfo& info )
+{
+    VkStencilOpState vkState;
+    vkState.failOp = PGToVulkanStencilOp( info.failOp );
+    vkState.passOp = PGToVulkanStencilOp( info.passOp );
+    vkState.depthFailOp = PGToVulkanStencilOp( info.depthFailOp );
+    vkState.compareOp = PGToVulkanCompareFunction( info.compareOp );
+    vkState.compareMask = info.compareMask;
+    vkState.writeMask = info.writeMask;
+    vkState.reference = info.reference;
+
+    return vkState;
+}
+
 constexpr VkFrontFace PGToVulkanWindingOrder( WindingOrder order ) { return static_cast<VkFrontFace>( order ); }
 
 constexpr VkCullModeFlagBits PGToVulkanCullFace( CullFace face ) { return static_cast<VkCullModeFlagBits>( face ); }

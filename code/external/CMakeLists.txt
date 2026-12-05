@@ -212,39 +212,21 @@ SET_LOCAL_AND_PARENT(PUGIXML_EXT_FILES ${tmpFiles})
 #-------------------------------FREETYPE2--------------------------------------
 if(MSVC)
     if(NOT EXISTS ${CMAKE_BINARY_DIR}/lib/freetype.lib)
-        CONFIG_TIME_COMPILE(${EXT_DIR}/freetype-2.13.2 ${CMAKE_BINARY_DIR}/ext/freetype Release)
+        CONFIG_TIME_COMPILE(${EXT_DIR}/freetype-2.15.0 ${CMAKE_BINARY_DIR}/ext/freetype Release)
         COPY_BUILD_FILES(${CMAKE_BINARY_DIR}/ext/freetype/Release ${CMAKE_BINARY_DIR}/bin ${CMAKE_BINARY_DIR}/lib freetype)
     endif()
 else()
     if(NOT EXISTS ${CMAKE_BINARY_DIR}/lib/libfreetype.a)
-        CONFIG_TIME_COMPILE(${EXT_DIR}/freetype-2.13.2 ${CMAKE_BINARY_DIR}/ext/freetype Release)
+        CONFIG_TIME_COMPILE(${EXT_DIR}/freetype-2.15.0 ${CMAKE_BINARY_DIR}/ext/freetype Release)
         COPY_BUILD_FILES(${CMAKE_BINARY_DIR}/ext/freetype ${CMAKE_BINARY_DIR}/bin ${CMAKE_BINARY_DIR}/lib freetype)
     endif()
 endif()
-set(FREETYPE_INCLUDES ${EXT_DIR}/freetype-2.13.2/include/ PARENT_SCOPE)
+set(FREETYPE_INCLUDES ${EXT_DIR}/freetype-2.15.0/include/ PARENT_SCOPE)
 if (WIN32)
     set(FREETYPE_LIBS freetype PARENT_SCOPE)
 else()
     set(FREETYPE_LIBS freetype bz2 PARENT_SCOPE)
 endif()
-
-#set(CMAKE_DISABLE_FIND_PACKAGE_PNG ON CACHE INTERNAL "")
-#set(CMAKE_DISABLE_FIND_PACKAGE_BrotliDec ON CACHE INTERNAL "")
-#set(CMAKE_DISABLE_FIND_PACKAGE_ZLIB ON CACHE INTERNAL "")
-#set(CMAKE_DISABLE_FIND_PACKAGE_BZip2 ON CACHE INTERNAL "")
-#set(CMAKE_DISABLE_FIND_PACKAGE_HarfBuzz ON CACHE INTERNAL "")
-#set(SKIP_INSTALL_ALL ON CACHE INTERNAL "")
-##set(HARFBUZZ_FOUND ON CACHE INTERNAL "")
-#add_subdirectory(freetype-2.13.2 EXCLUDE_FROM_ALL)
-#
-#add_library(Freetype::Freetype ALIAS freetype)
-##target_link_libraries(freetype PRIVATE harfbuzz)
-#
-##set(RMLUI_LOTTIE_PLUGIN ON)
-##set(RMLUI_SVG_PLUGIN ON)
-##set(RMLUI_CUSTOM_RTTI ON)
-#add_subdirectory(RmlUi EXCLUDE_FROM_ALL)
-##target_link_libraries("${PROJECT_NAME}" PUBLIC rmlui lunasvg)
 
 #-------------------------------MSDFGEN----------------------------------------
 if(MSVC)
@@ -299,3 +281,46 @@ endif()
 set(MESHOPT_LIBS meshoptimizer PARENT_SCOPE)
 file(GLOB tmpFiles ${EXT_DIR}/meshoptimizer/src/*)
 SET_LOCAL_AND_PARENT(MESHOPT_EXT_FILES ${tmpFiles})
+
+#-------------------------------RMLUI------------------------------------------
+if(MSVC)
+    set(RMLUI_FREETYPE_LIB ${CMAKE_BINARY_DIR}/lib/freetype.lib)
+else()
+    set(RMLUI_FREETYPE_LIB ${CMAKE_BINARY_DIR}/lib/libfreetype.a)
+endif()
+
+set(RMLUI_CONFIG_ARGS
+    -DBUILD_SHARED_LIBS=OFF
+    -DRMLUI_SAMPLES=OFF
+    -DBUILD_TESTING=OFF
+    -DFREETYPE_INCLUDE_DIR_ft2build=${EXT_DIR}/freetype-2.15.0/include
+    -DFREETYPE_INCLUDE_DIR_freetype2=${EXT_DIR}/freetype-2.15.0/include
+    -DFREETYPE_LIBRARY_RELEASE=${RMLUI_FREETYPE_LIB}
+)
+
+if(MSVC)
+    if(NOT EXISTS ${CMAKE_BINARY_DIR}/lib/rmlui.lib)
+        CONFIG_TIME_COMPILE(
+            ${EXT_DIR}/rmlui ${CMAKE_BINARY_DIR}/ext/rmlui
+            RelWithDebInfo ${RMLUI_CONFIG_ARGS}
+        )
+        COPY_BUILD_FILES(
+            ${CMAKE_BINARY_DIR}/ext/rmlui/RelWithDebInfo
+            ${CMAKE_BINARY_DIR}/bin ${CMAKE_BINARY_DIR}/lib rmlui
+        )
+    endif()
+else()
+    if(NOT EXISTS ${CMAKE_BINARY_DIR}/bin/librmlui.so)
+        CONFIG_TIME_COMPILE(
+            ${EXT_DIR}/rmlui ${CMAKE_BINARY_DIR}/ext/rmlui
+            Release ${RMLUI_CONFIG_ARGS}
+        )
+        COPY_BUILD_FILES(
+            ${CMAKE_BINARY_DIR}/ext/rmlui/
+            ${CMAKE_BINARY_DIR}/bin ${CMAKE_BINARY_DIR}/lib rmlui
+        )
+    endif()
+endif()
+
+set(RMLUI_INCLUDES ${EXT_DIR}/rmlui/Include PARENT_SCOPE)
+set(RMLUI_LIBS rmlui rmlui_debugger PARENT_SCOPE)

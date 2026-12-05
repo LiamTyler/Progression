@@ -1,12 +1,15 @@
 #include "ui_system.hpp"
+#include "RmlUi/Core.h"
 #include "asset/asset_manager.hpp"
 #include "c_shared/clay_ui.h"
 #include "clay/clay.h"
 #include "core/input.hpp"
 #include "core/lua.hpp"
 #include "renderer/debug_marker.hpp"
+#include "renderer/graphics_api/command_buffer.hpp"
 #include "renderer/r_globals.hpp"
 #include "renderer/r_pipeline_manager.hpp"
+#include "renderer/r_ui_backend.hpp"
 #include "ui_clay_lua.hpp"
 #include "ui_text.hpp"
 
@@ -22,6 +25,12 @@ static PG::Pipeline* s_pipelines[PIPELINE_COUNT];
 static PG::Gfx::Buffer s_indexBuffer;
 static Clay_RenderCommandArray s_clayRenderCommands;
 static std::vector<PG::Gfx::Scissor> s_scissorStack;
+
+namespace
+{
+Rml::Context* s_rmlContext = nullptr;
+bool s_rmlExampleCreated   = false;
+} // namespace
 
 inline float Width() { return (float)PG::Gfx::rg.displayWidth; }
 inline float Height() { return (float)PG::Gfx::rg.displayHeight; }
@@ -86,6 +95,64 @@ bool Init()
     // context->AddRawButtonToAction(  Action::QUIT_GAME );
     // context->AddRawAxisToAxis();
 
+    if ( !Gfx::UIBackend::Init() )
+        return false;
+
+    Rml::SetRenderInterface( Gfx::UIBackend::GetRenderInterface() );
+
+    // RmlUi initialisation.
+    if ( !Rml::Initialise() )
+    {
+        LOG_ERR( "Failed to initialise RmlUi!" );
+        return false;
+    }
+
+    // Create the main RmlUi context.
+    std::string n = "main";
+    Rml::Context* context = Rml::CreateContext( n, Rml::Vector2i( PG::Gfx::rg.displayWidth, PG::Gfx::rg.displayHeight ) );
+    if ( !context )
+    {
+        LOG_ERR( "Failed to create RmlUi context!" );
+        Rml::Shutdown();
+        Gfx::UIBackend::Shutdown();
+        return false;
+    }
+    s_rmlContext = context;
+
+    if ( !Rml::LoadFontFace( PG_ASSET_DIR "fonts/arial.ttf" ) )
+    {
+        LOG_ERR( "Failed to load font face!" );
+        return false;
+    }
+    Rml::ElementDocument* document = s_rmlContext->LoadDocumentFromMemory( R"RML(
+                <rml>
+                    <head>
+                        <style>
+                            body { margin: 0; font-family: Arial; color: #e8edf7; }
+                            .panel { position: absolute; left: 32px; top: 32px; width: 420px; padding: 24px;
+                                background-color: #202b3d; border: 2px solid #7285a3; border-radius: 10px; }
+                            h1 { margin: 0 0 12px; color: #93c5fd; font-size: 28px; }
+                            p { margin: 0; font-size: 17px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="panel">
+                            <h1>RmlUi + Progression</h1>
+                            <p>This card is rendered by RmlUi through the engine's Vulkan UI pass.</p>
+                        </div>
+                    </body>
+                </rml>
+            )RML",
+        "rmlui-example.rml" );
+    if ( !document )
+    {
+        LOG_ERR( "Failed to load RmlUi example document!" );
+        return false;
+    }
+    document->Show();
+
+    // Rml::Debugger::Initialise( context );
+
     return true;
 }
 
@@ -94,6 +161,10 @@ void Shutdown()
     Gfx::rg.device.WaitForIdle();
     delete s_scriptInstance;
     s_scissorStack.clear();
+    Rml::Shutdown();
+    s_rmlContext        = nullptr;
+    s_rmlExampleCreated = false;
+    Gfx::UIBackend::Shutdown();
     UI::Text::Shutdown();
     Shutdown_ClayLua();
     s_indexBuffer.Free();
@@ -107,6 +178,12 @@ void BootMainMenu()
 
 void BeginFrame()
 {
+    if ( s_rmlContext )
+    {
+        s_rmlContext->SetDimensions( Rml::Vector2i( Gfx::rg.displayWidth, Gfx::rg.displayHeight ) );
+        s_rmlContext->Update();
+    }
+
     Clay_SetLayoutDimensions( Clay_Dimensions{ Width(), Height() } );
     // Optional: Update internal pointer position for handling mouseover / click / touch events - needed for scrolling & debug tools
     // Clay_SetPointerState( (Clay_Vector2){ mousePositionX, mousePositionY }, isMouseDown );
@@ -161,8 +238,8 @@ void EndFrame() { s_clayRenderCommands = Clay_EndLayout(); }
 
 void Render( Gfx::CommandBuffer& cmdBuf )
 {
-    PGP_ZONE_SCOPEDN( "ClayUIRender" );
-    PG_DEBUG_MARKER_BEGIN_REGION_CMDBUF( cmdBuf, "ClayUIRender" );
+    PGP_ZONE_SCOPEDN( "UIRender" );
+    //PG_DEBUG_MARKER_BEGIN_REGION_CMDBUF( cmdBuf, "ClayUIRender" );
     using namespace Gfx;
     cmdBuf.BindPipeline( s_pipelines[PIPELINE_BLEND] );
     cmdBuf.BindGlobalDescriptors();
@@ -170,6 +247,12 @@ void Render( Gfx::CommandBuffer& cmdBuf )
     cmdBuf.SetViewport( SceneSizedViewport( false ) );
     s_scissorStack.push_back( SceneSizedScissor() );
     cmdBuf.SetScissor( SceneSizedScissor() );
+
+    Gfx::UIBackend::BeginFrame( Gfx::rg.GetFrameData().primaryCmdBuffer );
+
+    s_rmlContext->Render();
+
+    Gfx::UIBackend::EndFrame();
 
     GpuData::UIRectElementData pushConstants;
     pushConstants.projMatrix = glm::ortho<float>( 0, Width(), 0, Height() );
@@ -278,7 +361,7 @@ void Render( Gfx::CommandBuffer& cmdBuf )
     }
 
     UI::Text::Clay_FinalizeTextDraws();
-    PG_DEBUG_MARKER_END_REGION_CMDBUF( cmdBuf );
+    //PG_DEBUG_MARKER_END_REGION_CMDBUF( cmdBuf );
 }
 
 } // namespace PG::UI

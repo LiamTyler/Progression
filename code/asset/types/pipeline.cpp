@@ -15,10 +15,11 @@ namespace PG
 namespace Gfx
 {
 
-VkPipelineColorBlendAttachmentState ConvertPGBlendModeToVK( BlendMode blendMode )
+VkPipelineColorBlendAttachmentState ConvertPGBlendModeToVK( BlendMode blendMode, bool colorWrite )
 {
     VkPipelineColorBlendAttachmentState state = {};
-    state.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+    if ( colorWrite )
+        state.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
     if ( blendMode == BlendMode::NONE )
     {
         state.blendEnable = false;
@@ -41,6 +42,15 @@ VkPipelineColorBlendAttachmentState ConvertPGBlendModeToVK( BlendMode blendMode 
         state.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
         state.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE; // ?
         state.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE; // ?
+        state.colorBlendOp        = VK_BLEND_OP_ADD;
+        state.alphaBlendOp        = VK_BLEND_OP_ADD;
+    }
+    else if ( blendMode == BlendMode::PREMUL_ALPHA )
+    {
+        state.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
+        state.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+        state.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+        state.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
         state.colorBlendOp        = VK_BLEND_OP_ADD;
         state.alphaBlendOp        = VK_BLEND_OP_ADD;
     }
@@ -92,6 +102,7 @@ bool Pipeline::FastfileLoad( Serializer* serializer )
     }
     serializer->Read( &createInfo.graphicsInfo.rasterizerInfo, sizeof( RasterizerInfo ) );
     serializer->Read( &createInfo.graphicsInfo.depthInfo, sizeof( PipelineDepthInfo ) );
+    serializer->Read( &createInfo.graphicsInfo.stencilInfo, sizeof( PipelineStencilInfo ) );
     serializer->Read( &createInfo.graphicsInfo.primitiveType, sizeof( PrimitiveType ) );
 
     Gfx::PipelineManager::CreatePipeline( this, createInfo );
@@ -123,6 +134,7 @@ bool Pipeline::FastfileSave( Serializer* serializer ) const
     }
     serializer->Write( &createInfo.graphicsInfo.rasterizerInfo, sizeof( RasterizerInfo ) );
     serializer->Write( &createInfo.graphicsInfo.depthInfo, sizeof( PipelineDepthInfo ) );
+    serializer->Write( &createInfo.graphicsInfo.stencilInfo, sizeof( PipelineStencilInfo ) );
     serializer->Write( &createInfo.graphicsInfo.primitiveType, sizeof( PrimitiveType ) );
 
     return true;

@@ -168,6 +168,17 @@ BEGIN_STR_TO_ENUM_MAP_SCOPED( CompareFunction, Gfx )
     STR_TO_ENUM_VALUE( Gfx::CompareFunction, ALWAYS )
 END_STR_TO_ENUM_MAP( Gfx::CompareFunction, NUM_COMPARE_FUNCTION )
 
+BEGIN_STR_TO_ENUM_MAP_SCOPED( StencilOp, Gfx )
+    STR_TO_ENUM_VALUE( Gfx::StencilOp, KEEP )
+    STR_TO_ENUM_VALUE( Gfx::StencilOp, ZERO )
+    STR_TO_ENUM_VALUE( Gfx::StencilOp, REPLACE )
+    STR_TO_ENUM_VALUE( Gfx::StencilOp, INCREMENT_AND_CLAMP )
+    STR_TO_ENUM_VALUE( Gfx::StencilOp, DECREMENT_AND_CLAMP )
+    STR_TO_ENUM_VALUE( Gfx::StencilOp, INVERT )
+    STR_TO_ENUM_VALUE( Gfx::StencilOp, INCREMENT_AND_WRAP )
+    STR_TO_ENUM_VALUE( Gfx::StencilOp, DECREMENT_AND_WRAP )
+END_STR_TO_ENUM_MAP( Gfx::StencilOp, NUM_STENCIL_OP )
+
 BEGIN_STR_TO_ENUM_MAP_SCOPED( PrimitiveType, Gfx )
     STR_TO_ENUM_VALUE( Gfx::PrimitiveType, POINTS )
     STR_TO_ENUM_VALUE( Gfx::PrimitiveType, LINES )
@@ -199,6 +210,7 @@ BEGIN_STR_TO_ENUM_MAP_SCOPED( BlendMode, Gfx )
     STR_TO_ENUM_VALUE( Gfx::BlendMode, NONE )
     STR_TO_ENUM_VALUE( Gfx::BlendMode, ADDITIVE )
     STR_TO_ENUM_VALUE( Gfx::BlendMode, ALPHA_BLEND )
+    STR_TO_ENUM_VALUE( Gfx::BlendMode, PREMUL_ALPHA )
 END_STR_TO_ENUM_MAP( Gfx::BlendMode, NUM_BLEND_MODES )
 
 bool PipelineParser::ParseInternal( cjval value, DerivedInfoPtr info )
@@ -210,7 +222,8 @@ bool PipelineParser::ParseInternal( cjval value, DerivedInfoPtr info )
             if ( s.format == PixelFormat::INVALID )
                 LOG_WARN( "Invalid color attachment format '%s'", v.GetString() );
         } },
-        { "blendMode", []( cjval v, Gfx::PipelineColorAttachmentInfo& s ) { s.blendMode = BlendMode_ParseEnum( v ); } },
+        { "blendMode",  []( cjval v, Gfx::PipelineColorAttachmentInfo& s ) { s.blendMode = BlendMode_ParseEnum( v ); } },
+        { "writeColor", []( cjval v, Gfx::PipelineColorAttachmentInfo& s ) { s.writeColor = ParseBool( v ); } },
     });
 
     static JSONFunctionMapper<Gfx::PipelineDepthInfo&> dMapping(
@@ -225,6 +238,19 @@ bool PipelineParser::ParseInternal( cjval value, DerivedInfoPtr info )
         { "compareFunc",        []( cjval v, Gfx::PipelineDepthInfo& s ) { s.compareFunc = CompareFunction_ParseEnum( v ); } },
     });
 
+    static JSONFunctionMapper<Gfx::PipelineStencilInfo&> sMapping(
+    {
+        { "dynamicStencilState", []( cjval v, Gfx::PipelineStencilInfo& s ) { s.dynamicStencilState = ParseBool( v ); } },
+        { "stencilTestEnabled",  []( cjval v, Gfx::PipelineStencilInfo& s ) { s.stencilTestEnabled = ParseBool( v ); } },
+        { "failOp",              []( cjval v, Gfx::PipelineStencilInfo& s ) { s.failOp = StencilOp_ParseEnum( v ); } },
+        { "passOp",              []( cjval v, Gfx::PipelineStencilInfo& s ) { s.passOp = StencilOp_ParseEnum( v ); } },
+        { "depthFailOp",         []( cjval v, Gfx::PipelineStencilInfo& s ) { s.depthFailOp = StencilOp_ParseEnum( v ); } },
+        { "compareOp",           []( cjval v, Gfx::PipelineStencilInfo& s ) { s.compareOp = CompareFunction_ParseEnum( v ); } },
+        { "compareMask",         []( cjval v, Gfx::PipelineStencilInfo& s ) { s.compareMask = ParseNumber<u32>( v ); } },
+        { "writeMask",           []( cjval v, Gfx::PipelineStencilInfo& s ) { s.writeMask = ParseNumber<u32>( v ); } },
+        { "reference",           []( cjval v, Gfx::PipelineStencilInfo& s ) { s.reference = ParseNumber<u32>( v ); } },
+    });
+
     static JSONFunctionMapper<Gfx::RasterizerInfo&> rMapping(
     {
         { "winding",         []( cjval v, Gfx::RasterizerInfo& r ) { r.winding = WindingOrder_ParseEnum( v ); } },
@@ -235,21 +261,22 @@ bool PipelineParser::ParseInternal( cjval value, DerivedInfoPtr info )
 
     static JSONFunctionMapper<PipelineCreateInfo&> mapping(
     {
-        { "computeShader",  []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::COMPUTE ); } },
-        { "vertexShader",   []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::VERTEX ); } },
-        { "geometryShader", []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::GEOMETRY ); } },
-        { "fragmentShader", []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::FRAGMENT ); } },
-        { "taskShader",     []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::TASK ); } },
-        { "meshShader",     []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::MESH ); } },
-        { "define",         []( cjval v, PipelineCreateInfo& s ) { s.defines.emplace_back( ParseString( v ) ); } },
-        { "primitiveType",   []( cjval v, PipelineCreateInfo& s ) { s.graphicsInfo.primitiveType = PrimitiveType_ParseEnum( v ); } },
+        { "computeShader",            []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::COMPUTE ); } },
+        { "vertexShader",             []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::VERTEX ); } },
+        { "geometryShader",           []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::GEOMETRY ); } },
+        { "fragmentShader",           []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::FRAGMENT ); } },
+        { "taskShader",               []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::TASK ); } },
+        { "meshShader",               []( cjval v, PipelineCreateInfo& s ) { s.shaders.emplace_back( ParseString( v ), ShaderStage::MESH ); } },
+        { "define",                   []( cjval v, PipelineCreateInfo& s ) { s.defines.emplace_back( ParseString( v ) ); } },
+        { "primitiveType",            []( cjval v, PipelineCreateInfo& s ) { s.graphicsInfo.primitiveType = PrimitiveType_ParseEnum( v ); } },
         { "generateDebugPermutation", []( cjval v, PipelineCreateInfo& s ) { s.generateDebugPermutation = ParseBool( v ); } },
-        { "colorAttachment", [&]( cjval v, PipelineCreateInfo& s ) {
+        { "colorAttachment",         [&]( cjval v, PipelineCreateInfo& s ) {
             Gfx::PipelineColorAttachmentInfo& attach = s.graphicsInfo.colorAttachments.emplace_back();
             cMapping.ForEachMember( v, attach );
         }},
-        { "depthAttachment", [&]( cjval v, PipelineCreateInfo& s ) { dMapping.ForEachMember( v, s.graphicsInfo.depthInfo ); } },
-        { "rasterizerInfo",  [&]( cjval v, PipelineCreateInfo& s ) { rMapping.ForEachMember( v, s.graphicsInfo.rasterizerInfo ); } },
+        { "depthAttachment",   [&]( cjval v, PipelineCreateInfo& s ) { dMapping.ForEachMember( v, s.graphicsInfo.depthInfo ); } },
+        { "stencilAttachment", [&]( cjval v, PipelineCreateInfo& s ) { sMapping.ForEachMember( v, s.graphicsInfo.stencilInfo ); } },
+        { "rasterizerInfo",    [&]( cjval v, PipelineCreateInfo& s ) { rMapping.ForEachMember( v, s.graphicsInfo.rasterizerInfo ); } },
     });
     mapping.ForEachMember( value, IGNORE_LIST, *info );
 

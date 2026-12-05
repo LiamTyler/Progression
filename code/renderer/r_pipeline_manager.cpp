@@ -139,10 +139,19 @@ public:
         pipelineLayoutCreateInfo.pPushConstantRanges    = pushConstantSize ? &pRange : nullptr;
         VK_CHECK( vkCreatePipelineLayout( rg.device, &pipelineLayoutCreateInfo, NULL, &p.m_pipelineLayout ) );
 
-        VkDynamicState vkDynamicStates[2] = { VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_VIEWPORT };
+        const VkDynamicState vkDynamicStates[] = {
+            VK_DYNAMIC_STATE_SCISSOR,
+            VK_DYNAMIC_STATE_VIEWPORT,
+            VK_DYNAMIC_STATE_STENCIL_COMPARE_MASK,
+            VK_DYNAMIC_STATE_STENCIL_WRITE_MASK,
+            VK_DYNAMIC_STATE_STENCIL_REFERENCE,
+            VK_DYNAMIC_STATE_STENCIL_TEST_ENABLE,
+            VK_DYNAMIC_STATE_STENCIL_OP,
+        };
+        static_assert( ARRAY_COUNT( vkDynamicStates ) == 7, "update stencil logic below" );
 
         VkPipelineDynamicStateCreateInfo dynamicState{ VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO };
-        dynamicState.dynamicStateCount = ARRAY_COUNT( vkDynamicStates );
+        dynamicState.dynamicStateCount = 2; // dynamic stencil not enabled by default
         dynamicState.pDynamicStates    = vkDynamicStates;
 
         VkPipelineViewportStateCreateInfo viewportState{ VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO };
@@ -169,7 +178,7 @@ public:
         for ( size_t i = 0; i < gInfo.colorAttachments.size(); ++i )
         {
             const PipelineColorAttachmentInfo& attach = gInfo.colorAttachments[i];
-            colorBlendAttachment[i]                   = ConvertPGBlendModeToVK( attach.blendMode );
+            colorBlendAttachment[i]                   = ConvertPGBlendModeToVK( attach.blendMode, attach.writeColor );
             colorAttachmentFormats[i]                 = PGToVulkanPixelFormat( attach.format );
         }
 
@@ -182,7 +191,19 @@ public:
         depthStencil.depthWriteEnable      = gInfo.depthInfo.depthWriteEnabled;
         depthStencil.depthCompareOp        = PGToVulkanCompareFunction( gInfo.depthInfo.compareFunc );
         depthStencil.depthBoundsTestEnable = VK_FALSE;
-        depthStencil.stencilTestEnable     = VK_FALSE;
+        if ( gInfo.stencilInfo.dynamicStencilState )
+        {
+            dynamicState.dynamicStateCount += 5;
+        }
+        else
+        {
+            depthStencil.stencilTestEnable = gInfo.stencilInfo.stencilTestEnabled;
+            if ( gInfo.stencilInfo.stencilTestEnabled )
+            {
+                depthStencil.front = PGToVulkanStencilInfo( gInfo.stencilInfo );
+                depthStencil.back  = depthStencil.front;
+            }
+        }
 
         VkPipelineVertexInputStateCreateInfo vertexInputStateCI{ VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO };
 

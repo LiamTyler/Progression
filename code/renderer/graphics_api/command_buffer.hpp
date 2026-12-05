@@ -49,6 +49,12 @@ public:
     void SetScissor( const Scissor& scissor ) const;
     void SetDepthBias( f32 constant, f32 clamp, f32 slope ) const;
 
+    void SetStencilTestEnable( bool enable ) const;
+    void SetStencilOps( StencilOp failOp, StencilOp passOp, StencilOp depthFailOp, CompareFunction compareOp ) const;
+    void SetStencilCompareMask( u32 mask ) const;
+    void SetStencilWriteMask( u32 mask ) const;
+    void SetStencilReference( u32 reference ) const;
+
     void PushConstants( void* data, u32 size, u32 offset = 0 ) const;
     template <typename T>
     void PushConstants( const T& data, u32 offset = 0 ) const

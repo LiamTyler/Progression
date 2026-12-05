@@ -56,15 +56,16 @@ enum class BlendEquation : u8
 
 enum class BlendMode : u8
 {
-    NONE        = 0,
-    ADDITIVE    = 1,
-    ALPHA_BLEND = 2,
+    NONE         = 0,
+    ADDITIVE     = 1,
+    ALPHA_BLEND  = 2,
+    PREMUL_ALPHA = 3,
 
     NUM_BLEND_MODES
 };
 
 #if USING( GPU_STRUCTS )
-VkPipelineColorBlendAttachmentState ConvertPGBlendModeToVK( BlendMode blendMode );
+VkPipelineColorBlendAttachmentState ConvertPGBlendModeToVK( BlendMode blendMode, bool colorWrite );
 #endif // #if USING( GPU_STRUCTS )
 
 enum class WindingOrder : u8
@@ -101,6 +102,8 @@ struct PipelineColorAttachmentInfo
 
     PixelFormat format  = PixelFormat::INVALID;
     BlendMode blendMode = BlendMode::NONE;
+    bool writeColor     = true;
+    u8 _pad;
 };
 
 struct RasterizerInfo
@@ -117,6 +120,33 @@ struct PipelineDepthInfo
     bool depthWriteEnabled      = true;
     CompareFunction compareFunc = CompareFunction::LESS;
     PixelFormat format          = PixelFormat::INVALID;
+};
+
+enum class StencilOp : u8
+{
+    KEEP                = 0,
+    ZERO                = 1,
+    REPLACE             = 2,
+    INCREMENT_AND_CLAMP = 3,
+    DECREMENT_AND_CLAMP = 4,
+    INVERT              = 5,
+    INCREMENT_AND_WRAP  = 6,
+    DECREMENT_AND_WRAP  = 7,
+
+    NUM_STENCIL_OP
+};
+
+struct PipelineStencilInfo
+{
+    bool dynamicStencilState  = false;
+    bool stencilTestEnabled   = false;
+    StencilOp failOp          = StencilOp::KEEP;
+    StencilOp passOp          = StencilOp::KEEP;
+    StencilOp depthFailOp     = StencilOp::KEEP;
+    CompareFunction compareOp = CompareFunction::ALWAYS;
+    uint32_t compareMask      = 0xFF;
+    uint32_t writeMask        = 0xFF;
+    uint32_t reference        = 0;
 };
 
 enum class PrimitiveType : u8
@@ -138,6 +168,7 @@ struct GraphicsPipelineCreateInfo
     std::vector<PipelineColorAttachmentInfo> colorAttachments;
     RasterizerInfo rasterizerInfo;
     PipelineDepthInfo depthInfo;
+    PipelineStencilInfo stencilInfo;
     PrimitiveType primitiveType = PrimitiveType::TRIANGLES;
 };
 

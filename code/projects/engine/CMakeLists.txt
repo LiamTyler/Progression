@@ -135,6 +135,8 @@ set(
     ${CODE_DIR}/renderer/r_scene.hpp
     ${CODE_DIR}/renderer/r_sky.cpp
     ${CODE_DIR}/renderer/r_sky.hpp
+    ${CODE_DIR}/renderer/r_ui_backend.cpp
+    ${CODE_DIR}/renderer/r_ui_backend.hpp
 	${CODE_DIR}/renderer/taskgraph/r_taskGraph.cpp
     ${CODE_DIR}/renderer/taskgraph/r_taskGraph.hpp
     ${CODE_DIR}/renderer/taskgraph/internal/r_tg_builder.cpp
@@ -204,7 +206,9 @@ set_source_files_properties(
 add_executable(${PROJECT_NAME} ${ALL_FILES} ${VULKAN_EXT_FILES})
 target_compile_definitions(${PROJECT_NAME} PUBLIC
     CMAKE_DEFINE_GAME
+    RMLUI_STATIC_LIB
     $<$<NOT:$<CONFIG:SHIP>>: TRACY_ENABLE>
+    RMLUI_STATIC_LIB
 )
 SET_TARGET_COMPILE_OPTIONS_DEFAULT(${PROJECT_NAME})
 if(UNIX AND NOT APPLE)
@@ -229,6 +233,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC
     ${PROGRESSION_DIR}/assets/
     ${CODE_DIR}/external/imgui/
     ${CODE_DIR}/external/tracy/
+    ${RMLUI_INCLUDES}
 )
-target_link_libraries(${PROJECT_NAME} PUBLIC OpenMP::OpenMP_CXX ${VULKAN_LIBS} ${IMAGELIB_LIBS} lua lz4 ${SDL_LIBS})
+target_link_libraries(${PROJECT_NAME} PUBLIC OpenMP::OpenMP_CXX ${VULKAN_LIBS} ${IMAGELIB_LIBS} lua lz4 ${SDL_LIBS} ${RMLUI_LIBS} ${FREETYPE_LIBS})
 target_link_directories(${PROJECT_NAME} PUBLIC ${CMAKE_BINARY_DIR}/lib ${CMAKE_BINARY_DIR}/bin)

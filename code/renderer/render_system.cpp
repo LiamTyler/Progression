@@ -19,6 +19,7 @@
 #include "taskgraph/r_taskGraph.hpp"
 #include "ui/ui_system.hpp"
 #include "ui/ui_text.hpp"
+#include "r_ui_backend.hpp"
 
 using namespace PG;
 using namespace Gfx;

@@ -131,6 +131,23 @@ void CommandBuffer::SetScissor( const Scissor& scissor ) const
 
 void CommandBuffer::SetDepthBias( f32 constant, f32 clamp, f32 slope ) const { vkCmdSetDepthBias( m_handle, constant, clamp, slope ); }
 
+void CommandBuffer::SetStencilTestEnable( bool enable ) const { vkCmdSetStencilTestEnable( m_handle, enable ? VK_TRUE : VK_FALSE ); }
+
+void CommandBuffer::SetStencilOps( StencilOp failOp, StencilOp passOp, StencilOp depthFailOp, CompareFunction compareOp ) const
+{
+    vkCmdSetStencilOp( m_handle, VK_STENCIL_FACE_FRONT_AND_BACK, PGToVulkanStencilOp( failOp ), PGToVulkanStencilOp( passOp ),
+        PGToVulkanStencilOp( depthFailOp ), PGToVulkanCompareFunction( compareOp ) );
+}
+void CommandBuffer::SetStencilCompareMask( u32 mask ) const
+{
+    vkCmdSetStencilCompareMask( m_handle, VK_STENCIL_FACE_FRONT_AND_BACK, mask );
+}
+void CommandBuffer::SetStencilWriteMask( u32 mask ) const { vkCmdSetStencilWriteMask( m_handle, VK_STENCIL_FACE_FRONT_AND_BACK, mask ); }
+void CommandBuffer::SetStencilReference( u32 reference ) const
+{
+    vkCmdSetStencilReference( m_handle, VK_STENCIL_FACE_FRONT_AND_BACK, reference );
+}
+
 void CommandBuffer::PushConstants( void* data, u32 size, u32 offset ) const
 {
     vkCmdPushConstants( m_handle, m_boundPipeline->GetLayoutHandle(), m_boundPipeline->GetPushConstantShaderStages(), offset, size, data );

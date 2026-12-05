@@ -11,12 +11,24 @@
         "fragmentShader": "ui/rect.frag",
         "colorAttachment": { "format": "R8_G8_B8_A8_UNORM", "blendMode": "ALPHA_BLEND" }
     } },
-    { "Image": {
-		"name": "macaw",
-		"filename": "images/macaw.png",
-		"semantic": "UI",
-        "flipVertically": false
-	} },
+    { "Pipeline": {
+        "name": "rmlui_color",
+        "vertexShader": "ui/rmlui.vert",
+        "fragmentShader": "ui/rmlui.frag",
+        "colorAttachment": { "format": "R8_G8_B8_A8_UNORM", "blendMode": "PREMUL_ALPHA", "writeColor": true },
+        "depthAttachment": { "depthTestEnabled": false, "depthWriteEnabled": false },
+        "stencilAttachment": { "dynamicStencilState": true },
+        "rasterizerInfo": { "cullFace": "NONE", "winding": "CLOCKWISE" }
+    } },
+    { "Pipeline": {
+        "name": "rmlui_color_clipMask",
+        "vertexShader": "ui/rmlui.vert",
+        "fragmentShader": "ui/rmlui.frag",
+        "colorAttachment": { "format": "R8_G8_B8_A8_UNORM", "blendMode": "PREMUL_ALPHA", "writeColor": false },
+        "depthAttachment": { "depthTestEnabled": false, "depthWriteEnabled": false },
+        "stencilAttachment": { "dynamicStencilState": true },
+        "rasterizerInfo": { "cullFace": "NONE", "winding": "CLOCKWISE" }
+    } },
     { "Script": {
         "name": "main_menu",
         "filename": "ui/main_menu.lua"

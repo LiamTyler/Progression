@@ -75,22 +75,22 @@ struct CompiledGeometryType
     u32 numIndices;
 };
 
-CompiledGeometryHandle EngineRmlRenderInterface::CompileGeometry( Span<const Vertex> vertices, Span<const int> indices )
+CompiledGeometryHandle EngineRmlRenderInterface::CompileGeometry( Span<const Rml::Vertex> vertices, Span<const int> indices )
 {
+    static int s_vcount = 0;
     BufferCreateInfo createInfo{};
-    createInfo.size               = vertices.size() * sizeof( Vertex );
-    createInfo.bufferUsage        = BufferUsage::TRANSFER_DST | BufferUsage::VERTEX;
+    createInfo.size               = vertices.size() * sizeof( Rml::Vertex );
+    createInfo.bufferUsage        = BufferUsage::TRANSFER_DST | BufferUsage::VERTEX | BufferUsage::STORAGE;
     createInfo.addToBindlessArray = false; // since BindlessManager::AddMeshBuffers will take care of it
-    // createInfo.memoryUsage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
-    createInfo.initalData = (void*)vertices.data();
+    createInfo.initalData         = (void*)vertices.data();
 
     CompiledGeometryType* geom = new CompiledGeometryType;
-    geom->vertexBuffer         = rg.device.NewBuffer( createInfo, "rmlVertexBuffer" );
+    geom->vertexBuffer         = rg.device.NewBuffer( createInfo, "rmlVertexBuffer_" + std::to_string( s_vcount ) );
 
     createInfo.bufferUsage = BufferUsage::TRANSFER_DST | BufferUsage::INDEX;
     createInfo.size        = indices.size() * sizeof( int );
     createInfo.initalData  = (void*)indices.data();
-    geom->indexBuffer      = rg.device.NewBuffer( createInfo, "rmlIndexBuffer" );
+    geom->indexBuffer      = rg.device.NewBuffer( createInfo, "rmlIndexBuffer_" + std::to_string( s_vcount++ ) );
     geom->numIndices       = (u32)indices.size();
 
     return reinterpret_cast<CompiledGeometryHandle>( geom );
@@ -105,6 +105,12 @@ struct RmlPushConstants
     uint _padding;
 };
 
+struct PGTextureHandle
+{
+    Gfx::Texture* texture;
+    bool generated;
+};
+
 void EngineRmlRenderInterface::RenderGeometry( CompiledGeometryHandle geometryHandle, Vector2f translation, TextureHandle textureHandle )
 {
     CompiledGeometryType* geometry = reinterpret_cast<CompiledGeometryType*>( geometryHandle );
@@ -114,11 +120,11 @@ void EngineRmlRenderInterface::RenderGeometry( CompiledGeometryHandle geometryHa
 
     state.cmdBuffer->SetStencilTestEnable( state.isStencilEnabled );
     // if ( state.isStencilEnabled )
-    //{
+    // {
     //     state.cmdBuffer->SetStencilReference( state.stencilReferenceVal );
     // }
 
-    Gfx::Texture* texture = reinterpret_cast<Gfx::Texture*>( textureHandle );
+    Gfx::Texture* texture = reinterpret_cast<PGTextureHandle*>( textureHandle )->texture;
 
     RmlPushConstants constants;
     constants.transform     = state.projectionMatrix;
@@ -129,7 +135,7 @@ void EngineRmlRenderInterface::RenderGeometry( CompiledGeometryHandle geometryHa
 
     state.cmdBuffer->BindPipeline( pipeline );
     state.cmdBuffer->BindGlobalDescriptors();
-    state.cmdBuffer->SetViewport( DisplaySizedViewport() );
+    state.cmdBuffer->SetViewport( DisplaySizedViewport( false ) );
     state.cmdBuffer->SetScissor( DisplaySizedScissor() );
 
     state.cmdBuffer->PushConstants( constants );
@@ -148,11 +154,15 @@ void EngineRmlRenderInterface::ReleaseGeometry( CompiledGeometryHandle geometryH
 
 TextureHandle EngineRmlRenderInterface::LoadTexture( Vector2i& textureDimensions, const String& source )
 {
-    PG_UNUSED( textureDimensions );
-    GfxImage* asset      = AssetManager::Get<GfxImage>( source );
-    TextureHandle handle = reinterpret_cast<TextureHandle>( asset );
-    PG_ASSERT( false );
-    return handle;
+    GfxImage* asset         = AssetManager::Get<GfxImage>( source );
+    PGTextureHandle* handle = new PGTextureHandle;
+    handle->generated       = false;
+    handle->texture         = &asset->gpuTexture;
+
+    textureDimensions.x = asset->width;
+    textureDimensions.y = asset->height;
+
+    return reinterpret_cast<TextureHandle>( handle );
 }
 
 TextureHandle EngineRmlRenderInterface::GenerateTexture( Span<const byte> source, Vector2i sourceDimensions )
@@ -169,14 +179,22 @@ TextureHandle EngineRmlRenderInterface::GenerateTexture( Span<const byte> source
 
     rg.device.AddUploadRequest( *texture, source.data() );
     rg.device.FlushUploadRequests();
-    return reinterpret_cast<TextureHandle>( texture );
+
+    PGTextureHandle* handle = new PGTextureHandle;
+    handle->generated       = true;
+    handle->texture         = texture;
+    return reinterpret_cast<TextureHandle>( handle );
 }
 
 void EngineRmlRenderInterface::ReleaseTexture( TextureHandle textureHandle )
 {
-    Gfx::Texture* texture = reinterpret_cast<Gfx::Texture*>( textureHandle );
-    texture->Free();
-    delete texture;
+    PGTextureHandle* handle = reinterpret_cast<PGTextureHandle*>( textureHandle );
+    if ( handle->generated )
+    {
+        handle->texture->Free();
+        delete handle->texture;
+    }
+    delete handle;
 }
 
 void EngineRmlRenderInterface::EnableScissorRegion( bool enable ) { PG_ASSERT( false ); }
@@ -191,6 +209,7 @@ void EngineRmlRenderInterface::EnableClipMask( bool enable )
     {
         state.cmdBuffer->SetStencilReference( enable ? state.stencilReferenceVal : 0 );
     }
+    PG_ASSERT( false );
 }
 
 void EngineRmlRenderInterface::RenderToClipMask( ClipMaskOperation operation, CompiledGeometryHandle geometry, Vector2f translation )
@@ -276,8 +295,7 @@ Rml::RenderInterface* GetRenderInterface() { return &s_renderer; }
 void BeginFrame( CommandBuffer& cmdBuffer )
 {
     BackendState& state       = s_renderer.state;
-    mat4 correctionMatrix     = mat4( vec4( 1, 0, 0, 0 ), vec4( 0, -1, 0, 0 ), vec4( 0, 0, 0.5f, 0 ), vec4( 0, 0, 0.5f, 1.0f ) );
-    state.projectionMatrix    = correctionMatrix * glm::ortho<float>( 0, (float)rg.displayWidth, 0, (float)rg.displayHeight );
+    state.projectionMatrix    = glm::ortho<float>( 0, (float)rg.displayWidth, 0, (float)rg.displayHeight );
     state.cmdBuffer           = &cmdBuffer;
     state.stencilReferenceVal = 0;
     state.clipMaskOperation   = -1;

@@ -12,8 +12,7 @@ bool Init();
 void Shutdown();
 
 void BootMainMenu();
-void BeginFrame();
-void EndFrame();
+void Update();
 void Render( Gfx::CommandBuffer& cmdBuf );
 
 } // namespace PG::UI

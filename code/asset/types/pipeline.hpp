@@ -103,7 +103,7 @@ struct PipelineColorAttachmentInfo
     PixelFormat format  = PixelFormat::INVALID;
     BlendMode blendMode = BlendMode::NONE;
     bool writeColor     = true;
-    u8 _pad;
+    u8 _pad             = 0;
 };
 
 struct RasterizerInfo
@@ -144,9 +144,10 @@ struct PipelineStencilInfo
     StencilOp passOp          = StencilOp::KEEP;
     StencilOp depthFailOp     = StencilOp::KEEP;
     CompareFunction compareOp = CompareFunction::ALWAYS;
-    uint32_t compareMask      = 0xFF;
-    uint32_t writeMask        = 0xFF;
-    uint32_t reference        = 0;
+    u16 _pad                  = 0;
+    u32 compareMask           = 0xFF;
+    u32 writeMask             = 0xFF;
+    u32 reference             = 0;
 };
 
 enum class PrimitiveType : u8

@@ -696,6 +696,24 @@ static bool Load_UI( GfxImage* gfxImage, const GfxImageCreateInfo* createInfo )
     if ( !img.Load( GetImageFullPath( createInfo->filenames[0] ), imgLoadFlags ) )
         return false;
 
+    if ( createInfo->premultiplyAlpha )
+    {
+        if ( img.NumChannels() != 4 )
+        {
+            LOG_ERR( "Cannot premultiplyAlpha on image %s, it only has %u channels!", createInfo->filenames[0].c_str(), img.NumChannels() );
+            return false;
+        }
+        for ( u32 r = 0; r < img.height; ++r )
+        {
+            for ( u32 c = 0; c < img.width; ++c )
+            {
+                vec4 p = img.GetPixelAsFloat4( r, c );
+                p      = vec4( vec3( p ) * p.w, p.w );
+                img.SetPixelFromFloat4( r, c, p );
+            }
+        }
+    }
+
     BCCompressorSettings compressorSettings( ImageFormat::BC7_UNORM, COMPRESSOR_QUALITY );
     RawImage2D compressed = CompressToBC( img, compressorSettings );
 

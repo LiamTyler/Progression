@@ -37,6 +37,7 @@ std::string GfxImageConverter::GetCacheNameInternal( ConstDerivedInfoPtr info )
         HashCombine( hash, Underlying( info->clampHorizontal ) );
         HashCombine( hash, Underlying( info->clampVertical ) );
         HashCombine( hash, Underlying( info->filterMode ) );
+        HashCombine( hash, Underlying( info->premultiplyAlpha ) );
         for ( i32 i = 0; i < 6; ++i )
         {
             if ( info->filenames[i].empty() )

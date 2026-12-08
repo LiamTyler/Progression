@@ -47,6 +47,7 @@ struct GfxImageCreateInfo : public BaseAssetCreateInfo
     bool clampHorizontal          = false;
     bool clampVertical            = false;
     GfxImageFilterMode filterMode = GfxImageFilterMode::TRILINEAR;
+    bool premultiplyAlpha         = false; // only available for UI images currently
 
     // for composite maps, like ALBEDO_METALNESS
     f32 compositeScales[4]             = { 1.0f, 1.0f, 1.0f, 1.0f };

@@ -9,12 +9,65 @@
 #include "renderer/r_pipeline_manager.hpp"
 #include "renderer/r_ui_backend.hpp"
 #include "ui_text.hpp"
+#include <filesystem>
+
+#include "ui_rml_demo.hpp"
+DemoWindow* s_demoWindow                        = nullptr;
+DemoEventListenerInstancer* s_demoEventListener = nullptr;
 
 Rml::Context* s_rmlContext = nullptr;
 bool s_rmlExampleCreated   = false;
 
-inline float Width() { return (float)PG::Gfx::rg.displayWidth; }
-inline float Height() { return (float)PG::Gfx::rg.displayHeight; }
+class ProgressionRmlSystemInterface final : public Rml::SystemInterface
+{
+public:
+    bool LogMessage( Rml::Log::Type type, const Rml::String& message ) override
+    {
+        switch ( type )
+        {
+        case Rml::Log::LT_ERROR:
+        case Rml::Log::LT_ASSERT: LOG_ERR( "RmlUi: %s", message.c_str() ); break;
+        case Rml::Log::LT_WARNING: LOG_WARN( "RmlUi: %s", message.c_str() ); break;
+        default: LOG( "RmlUi: %s", message.c_str() ); break;
+        }
+        return true;
+    }
+};
+
+class ProgressionRmlFileInterface final : public Rml::FileInterface
+{
+public:
+    Rml::FileHandle Open( const Rml::String& path ) override
+    {
+        std::filesystem::path diskPath( path.c_str() );
+        if ( diskPath.is_relative() )
+            diskPath = std::filesystem::path( PG_ASSET_DIR ) / diskPath;
+
+        const auto filename = diskPath.string();
+        if ( auto* file = std::fopen( filename.c_str(), "rb" ) )
+            return reinterpret_cast<Rml::FileHandle>( file );
+
+        LOG_WARN( "RmlUi: Could not open '%s' (resolved to '%s')", path.c_str(), filename.c_str() );
+        return 0;
+    }
+
+    void Close( Rml::FileHandle file ) override { std::fclose( reinterpret_cast<std::FILE*>( file ) ); }
+
+    size_t Read( void* buffer, size_t size, Rml::FileHandle file ) override
+    {
+        return std::fread( buffer, 1, size, reinterpret_cast<std::FILE*>( file ) );
+    }
+
+    bool Seek( Rml::FileHandle file, long offset, int origin ) override
+    {
+        return std::fseek( reinterpret_cast<std::FILE*>( file ), offset, origin ) == 0;
+    }
+
+    size_t Tell( Rml::FileHandle file ) override { return static_cast<size_t>( std::ftell( reinterpret_cast<std::FILE*>( file ) ) ); }
+};
+
+static ProgressionRmlSystemInterface s_rmlSystemInterface;
+static ProgressionRmlFileInterface s_rmlFileInterface;
 
 namespace PG::UI
 {
@@ -63,7 +116,9 @@ bool Init()
     if ( !Gfx::UIBackend::Init() )
         return false;
 
+    Rml::SetSystemInterface( &s_rmlSystemInterface );
     Rml::SetRenderInterface( Gfx::UIBackend::GetRenderInterface() );
+    Rml::SetFileInterface( &s_rmlFileInterface );
 
     // RmlUi initialisation.
     if ( !Rml::Initialise() )
@@ -73,8 +128,7 @@ bool Init()
     }
 
     // Create the main RmlUi context.
-    std::string n         = "main";
-    Rml::Context* context = Rml::CreateContext( n, Rml::Vector2i( PG::Gfx::rg.displayWidth, PG::Gfx::rg.displayHeight ) );
+    Rml::Context* context = Rml::CreateContext( "main", Rml::Vector2i( PG::Gfx::rg.displayWidth, PG::Gfx::rg.displayHeight ) );
     if ( !context )
     {
         LOG_ERR( "Failed to create RmlUi context!" );
@@ -84,37 +138,15 @@ bool Init()
     }
     s_rmlContext = context;
 
-    if ( !Rml::LoadFontFace( PG_ASSET_DIR "fonts/arial.ttf" ) )
+    s_demoWindow        = new DemoWindow;
+    s_demoEventListener = new DemoEventListenerInstancer{ s_demoWindow };
+    Rml::Factory::RegisterEventListenerInstancer( s_demoEventListener );
+
+    if ( !s_demoWindow->Initialize( "Demo sample", s_rmlContext ) )
     {
-        LOG_ERR( "Failed to load font face!" );
+        LOG_ERR( "Could not init the rmlui demo window!" );
         return false;
     }
-    Rml::ElementDocument* document = s_rmlContext->LoadDocumentFromMemory( R"RML(
-                <rml>
-                    <head>
-                        <style>
-                            body { margin: 0; font-family: Arial; color: #e8edf7; }
-                            .panel { position: absolute; left: 32px; top: 32px; width: 420px; padding: 24px;
-                                background-color: #202b3d; border: 2px solid #7285a3; border-radius: 10px; }
-                            h1 { margin: 0 0 12px; color: #93c5fd; font-size: 28px; }
-                            p { margin: 0; font-size: 17px; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="panel">
-                            <h1>RmlUi + Progression</h1>
-                            <p>This card is rendered by RmlUi through the engine's Vulkan UI pass.</p>
-                        </div>
-                    </body>
-                </rml>
-            )RML",
-        "rmlui-example.rml" );
-    if ( !document )
-    {
-        LOG_ERR( "Failed to load RmlUi example document!" );
-        return false;
-    }
-    document->Show();
 
     // Rml::Debugger::Initialise( context );
 
@@ -137,22 +169,19 @@ void BootMainMenu()
     s_mainMenuScriptInstance = new Lua::ScriptInstance( script );
 }
 
-void BeginFrame()
+void Update()
 {
+    PGP_ZONE_SCOPEDN( "UI_Update" );
     s_rmlContext->SetDimensions( Rml::Vector2i( Gfx::rg.displayWidth, Gfx::rg.displayHeight ) );
     s_rmlContext->Update();
-
-    //if ( s_mainMenuScriptInstance && s_mainMenuScriptInstance->hasUpdateFunction )
-    //    CHECK_SOL_FUNCTION_CALL( s_mainMenuScriptInstance->updateFunction() );
 }
-
-void EndFrame() { Gfx::UIBackend::EndFrame(); }
 
 void Render( Gfx::CommandBuffer& cmdBuf )
 {
-    PGP_ZONE_SCOPEDN( "UIRender" );
+    PGP_ZONE_SCOPEDN( "UI_Render" );
     Gfx::UIBackend::BeginFrame( Gfx::rg.GetFrameData().primaryCmdBuffer );
     s_rmlContext->Render();
+    Gfx::UIBackend::EndFrame();
 }
 
 } // namespace PG::UI

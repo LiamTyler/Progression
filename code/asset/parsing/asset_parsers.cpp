@@ -91,9 +91,11 @@ bool GfxImageParser::ParseInternal( cjval value, DerivedInfoPtr info )
                 }
             }
         },
-        { "clampHorizontal", []( cjval v, GfxImageCreateInfo& s ) { s.clampHorizontal = ParseBool( v ); } },
-        { "clampVertical",   []( cjval v, GfxImageCreateInfo& s ) { s.clampVertical = ParseBool( v ); } },
-        { "filterMode",      []( cjval v, GfxImageCreateInfo& s ) { s.filterMode = GfxImageFilterMode_ParseEnum( v ); } },
+        { "clampHorizontal",  []( cjval v, GfxImageCreateInfo& s ) { s.clampHorizontal = ParseBool( v ); } },
+        { "clampVertical",    []( cjval v, GfxImageCreateInfo& s ) { s.clampVertical = ParseBool( v ); } },
+        { "filterMode",       []( cjval v, GfxImageCreateInfo& s ) { s.filterMode = GfxImageFilterMode_ParseEnum( v ); } },
+        { "premultiplyAlpha", []( cjval v, GfxImageCreateInfo& s ) { s.premultiplyAlpha = ParseBool( v ); } },
+
     });
     mapping.ForEachMember( value, IGNORE_LIST, *info );
 

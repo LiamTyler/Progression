@@ -60,11 +60,15 @@ std::string PipelineConverter::GetCacheNameInternal( ConstDerivedInfoPtr info )
     {
         HashCombine( hash, cAttach.format );
         HashCombine( hash, cAttach.blendMode );
+        HashCombine( hash, cAttach.writeColor );
     }
 
-    static_assert( sizeof( Gfx::RasterizerInfo ) == 4 && sizeof( Gfx::PipelineDepthInfo ) == 4 );
+    static_assert( sizeof( Gfx::RasterizerInfo ) == 4 );
+    static_assert( sizeof( Gfx::PipelineDepthInfo ) == 4 );
+    static_assert( sizeof( Gfx::PipelineStencilInfo ) == 20 );
     HashCombine( hash, *reinterpret_cast<const u32*>( &info->graphicsInfo.rasterizerInfo ) );
     HashCombine( hash, *reinterpret_cast<const u32*>( &info->graphicsInfo.depthInfo ) );
+    HashCombine( hash, *reinterpret_cast<const u32*>( &info->graphicsInfo.stencilInfo ) );
     HashCombine( hash, info->graphicsInfo.primitiveType );
 
     cacheName += "_" + std::to_string( hash );

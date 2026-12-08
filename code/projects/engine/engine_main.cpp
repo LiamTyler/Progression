@@ -69,17 +69,15 @@ int main( int argc, char* argv[] )
         {
             RenderSystem::Resize( window->FramebufferWidth(), window->FramebufferHeight() );
         }
-        UI::BeginFrame();
 
         if ( auto primaryScenePtr = GetPrimaryScene() )
         {
             primaryScenePtr->Update();
         }
-        UI::EndFrame();
+        UI::Update();
         RenderSystem::Render();
 
         // std::this_thread::sleep_for( (std::chrono::milliseconds)10 );
-
         window->EndFrame();
     }
 

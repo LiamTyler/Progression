@@ -54,6 +54,8 @@ set(
 set(
     UI_SRC
     
+    ${CODE_DIR}/ui/ui_rml_demo.cpp
+    ${CODE_DIR}/ui/ui_rml_demo.hpp
     ${CODE_DIR}/ui/ui_system.cpp
     ${CODE_DIR}/ui/ui_system.hpp
     ${CODE_DIR}/ui/ui_text.cpp

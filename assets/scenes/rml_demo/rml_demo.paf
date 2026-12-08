@@ -1,0 +1,44 @@
+[
+    { "Image": {
+		"name": "rml_demo_high_scores_alien_1",
+		"filename": "scenes/rml_demo/high_scores_alien_1.tga",
+		"semantic": "UI",
+        "flipVertically": false,
+        "premultiplyAlpha": true
+	} },
+    { "Image": {
+		"name": "rml_demo_high_scores_alien_2",
+		"filename": "scenes/rml_demo/high_scores_alien_2.tga",
+		"semantic": "UI",
+        "flipVertically": false,
+        "premultiplyAlpha": true
+	} },
+    { "Image": {
+		"name": "rml_demo_high_scores_alien_3",
+		"filename": "scenes/rml_demo/high_scores_alien_3.tga",
+		"semantic": "UI",
+        "flipVertically": false,
+        "premultiplyAlpha": true
+	} },
+    { "Image": {
+		"name": "rml_demo_high_scores_defender",
+		"filename": "scenes/rml_demo/high_scores_defender.tga",
+		"semantic": "UI",
+        "flipVertically": false,
+        "premultiplyAlpha": true
+	} },
+    { "Image": {
+		"name": "rml_demo_invader",
+		"filename": "scenes/rml_demo/invader.tga",
+		"semantic": "UI",
+        "flipVertically": false,
+        "premultiplyAlpha": true
+	} },
+    { "Image": {
+		"name": "rml_demo_alien_small",
+		"filename": "scenes/rml_demo/alien_small.tga",
+		"semantic": "UI",
+        "flipVertically": false,
+        "premultiplyAlpha": true
+	} }
+]

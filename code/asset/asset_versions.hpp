@@ -29,7 +29,7 @@ constexpr i32 g_assetVersions[] = {
     g_globalAssetVersion + 1,  // ASSET_TYPE_SCRIPT,    "New name serialization"
     g_globalAssetVersion + 19, // ASSET_TYPE_MODEL,     "Packed UVs"
     g_globalAssetVersion + 6,  // ASSET_TYPE_SHADER,    "Fixed extension and define usage"
-    g_globalAssetVersion + 7,  // ASSET_TYPE_PIPELINE,  "Stencil options"
+    g_globalAssetVersion + 8,  // ASSET_TYPE_PIPELINE,  "Fix pipeline asset hashing"
     g_globalAssetVersion + 5,  // ASSET_TYPE_FONT,      "Kerning + switched the edge coloring mode"
 
     // put all assets that don't actually have a struct below.
